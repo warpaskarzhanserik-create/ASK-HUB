@@ -165,3 +165,29 @@ export async function deleteClientFile(id: number, projectId: number) {
   await removeBlob(f?.url ?? null);
   revalidatePath(`/p/${projectId}`);
 }
+
+// ---- client page: one public link per project with chosen notes, storyboard and PDFs ----
+const newToken = () => randomBytes(12).toString("base64url");
+
+export async function ensureShare(projectId: number) {
+  const sql = await db();
+  await sql`insert into shares (project_id, token) values (${projectId}, ${newToken()}) on conflict (project_id) do nothing`;
+  revalidatePath(`/p/${projectId}`);
+}
+
+export async function saveShare(
+  projectId: number,
+  data: { message: string; note_ids: number[]; show_board: boolean; show_files: boolean },
+) {
+  const ids = data.note_ids.filter((n) => Number.isInteger(n));
+  const sql = await db();
+  await sql`update shares set message = ${data.message}, note_ids = ${ids}, show_board = ${!!data.show_board}, show_files = ${!!data.show_files}
+    where project_id = ${projectId}`;
+  revalidatePath(`/p/${projectId}`);
+}
+
+export async function resetShareToken(projectId: number) {
+  const sql = await db();
+  await sql`update shares set token = ${newToken()} where project_id = ${projectId}`;
+  revalidatePath(`/p/${projectId}`);
+}

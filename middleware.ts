@@ -13,7 +13,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // /login is the sign-in page; /f/ is reserved for public client links;
+  // /login is the sign-in page; /f/ and /s/ are public client links;
   // /api/upload checks the session itself (Vercel Blob calls it back without a cookie).
-  matcher: ["/((?!login|f/|api/upload|_next/static|_next/image|favicon.ico|icon).*)"],
+  matcher: ["/((?!login|f/|s/|api/upload|_next/static|_next/image|favicon.ico|icon).*)"],
 };
