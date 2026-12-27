@@ -13,7 +13,7 @@ export async function POST(req: Request) {
         const jar = await cookies();
         if (!(await verifySession(jar.get(COOKIE)?.value))) throw new Error("unauthorized");
         return {
-          allowedContentTypes: ["image/*", "video/*"],
+          allowedContentTypes: ["image/*", "video/*", "application/pdf"],
           maximumSizeInBytes: 500 * 1024 * 1024,
           addRandomSuffix: true,
         };
