@@ -63,6 +63,25 @@ async function createSchema() {
     sound text not null default '',
     duration text not null default ''
   )`;
+  await sql`create table if not exists files (
+    id serial primary key,
+    project_id int not null references projects(id) on delete cascade,
+    token text not null unique,
+    name text not null,
+    url text not null,
+    size bigint not null default 0,
+    created_at timestamptz not null default now()
+  )`;
+  await sql`create table if not exists shares (
+    id serial primary key,
+    project_id int not null unique references projects(id) on delete cascade,
+    token text not null unique,
+    message text not null default '',
+    note_ids int[] not null default '{}',
+    show_board boolean not null default false,
+    show_files boolean not null default true,
+    created_at timestamptz not null default now()
+  )`;
 }
 
 /** Returns a ready SQL client; creates tables on first use. */
@@ -87,4 +106,9 @@ export type Note = { id: number; project_id: number; title: string; body: string
 export type Shot = {
   id: number; project_id: number; position: number; image_url: string | null; scene: string; shot_size: string;
   description: string; camera: string; sound: string; duration: string;
+};
+export type ClientFile = { id: number; project_id: number; token: string; name: string; url: string; size: string | number; created_at: Date };
+export type Share = {
+  id: number; project_id: number; token: string; message: string; note_ids: number[];
+  show_board: boolean; show_files: boolean; created_at: Date;
 };

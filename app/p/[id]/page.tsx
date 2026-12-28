@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db, type Item, type Note, type Project, type Shot } from "@/lib/db";
+import { db, type ClientFile, type Item, type Note, type Project, type Share, type Shot } from "@/lib/db";
 import { createNote, deleteProject, updateProject } from "@/app/actions";
 import TopBar from "@/components/TopBar";
 import ServerProblem from "@/components/ServerProblem";
@@ -8,6 +8,8 @@ import AddRefs from "@/components/AddRefs";
 import Items from "@/components/Items";
 import NoteEditor from "@/components/NoteEditor";
 import Storyboard from "@/components/Storyboard";
+import ClientFiles from "@/components/ClientFiles";
+import ClientShare from "@/components/ClientShare";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ const TABS = [
   ["video", "Видео‑рефы"],
   ["notes", "Заметки"],
   ["board", "Раскадровка"],
+  ["files", "Для клиента"],
   ["settings", "Настройки"],
 ] as const;
 
@@ -82,6 +85,8 @@ async function ProjectInner({ params, searchParams }: PageProps) {
           <Storyboard projectId={id} shots={await sql<Shot[]>`select * from shots where project_id = ${id} order by position, id`} />
         )}
 
+        {tab === "files" && <ClientTab projectId={id} />}
+
         {tab === "settings" && (
           <div className="stack" style={{ maxWidth: 560 }}>
             <form action={updateProject.bind(null, id)} className="card pad stack">
@@ -92,7 +97,7 @@ async function ProjectInner({ params, searchParams }: PageProps) {
             </form>
             <form action={deleteProject.bind(null, id)} className="card pad stack">
               <h2 className="danger">Удалить проект</h2>
-              <span className="muted small">Удалит все рефы, заметки, раскадровку и загруженные файлы проекта. Отменить нельзя.</span>
+              <span className="muted small">Удалит все рефы, заметки, раскадровку, PDF для клиента и загруженные файлы проекта. Клиентские ссылки перестанут работать. Отменить нельзя.</span>
               <button className="danger">Удалить навсегда</button>
             </form>
           </div>
@@ -122,6 +127,22 @@ async function NotesTab({ projectId, noteId }: { projectId: number; noteId: numb
         ))}
       </aside>
       <section className="note-main">{current ? <NoteEditor key={current.id} note={current} /> : <p className="muted">Заметок пока нет.</p>}</section>
+    </div>
+  );
+}
+
+async function ClientTab({ projectId }: { projectId: number }) {
+  const sql = await db();
+  const [[share], notes, [{ count: shots }], files] = await Promise.all([
+    sql<Share[]>`select * from shares where project_id = ${projectId}`,
+    sql<Pick<Note, "id" | "title">[]>`select id, title from notes where project_id = ${projectId} order by updated_at desc`,
+    sql<{ count: number }[]>`select count(*)::int as count from shots where project_id = ${projectId}`,
+    sql<ClientFile[]>`select * from files where project_id = ${projectId} order by created_at desc`,
+  ]);
+  return (
+    <div className="stack">
+      <ClientShare projectId={projectId} share={share ?? null} notes={notes} shots={shots} files={files.length} />
+      <ClientFiles projectId={projectId} files={files} />
     </div>
   );
 }
